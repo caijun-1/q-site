@@ -23,6 +23,12 @@ const state = {
   search: { items: [], index: 0, query: "" },
 };
 
+/* 在线市场：官方 MCP Registry + ClawHub。按查询词缓存，避免重复请求。 */
+const MARKET = {
+  mcp: { cache: new Map(), seq: 0, timer: null },
+  skills: { cache: new Map(), seq: 0, timer: null },
+};
+
 const $ = (sel) => document.querySelector(sel);
 
 const esc = (value) =>
@@ -106,14 +112,14 @@ function renderOverview() {
       route: "mcp",
       kicker: "MCP",
       title: "连接外部能力",
-      desc: "配置结构、连接握手、RPC 方法与 11 个可直接安装的参考 server。",
+      desc: "配置结构、连接握手、RPC 方法，以及官方 Registry 的在线检索。",
       count: `${mcpCount} 个参考项`,
     },
     {
       route: "skills",
       kicker: "SKILL",
       title: "写一份 SKILL.md",
-      desc: "三来源优先级、front-matter 字段、默认白名单与 7 个内置技能。",
+      desc: "三来源优先级、front-matter 字段、内置技能与 ClawHub 在线市场。",
       count: `${skillCount} 个内置技能`,
     },
     {
@@ -322,7 +328,24 @@ function renderMcp() {
     </section>
 
     <section class="section">
-      ${sectionHead("04", "参考 server 目录", "选择后把 command 写进 mcp.json；需要密钥的值用 ${ENV:NAME} 引用。")}
+      ${sectionHead("04", "在线市场", "实时读取官方 MCP Registry，优先展示可直接以 stdio 运行的条目。")}
+      <div class="market-bar">
+        <label class="market-search">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5L14 14" /></svg>
+          <input id="mcpMarketSearch" type="search" placeholder="搜索官方 Registry：filesystem、postgres、github…" autocomplete="off" />
+        </label>
+        <button class="market-btn" id="mcpMarketBtn" type="button">搜索</button>
+        <a class="market-link" href="https://registry.modelcontextprotocol.io/" target="_blank" rel="noreferrer">官方 Registry ↗</a>
+      </div>
+      <div class="market-grid" id="mcpMarket"><div class="market-loading">正在读取官方 Registry…</div></div>
+      <p class="note muted">
+        <b>只收 stdio。</b>Q 通过本机子进程连接 server，因此带 npm / PyPI 包的条目可以直接复制命令写成
+        <span class="inline-code">mcp.json</span>；仅提供 remote / streamable-http 的条目暂时不能直接接入。
+      </p>
+    </section>
+
+    <section class="section">
+      ${sectionHead("05", "参考 server 目录", "选择后把 command 写进 mcp.json；需要密钥的值用 ${ENV:NAME} 引用。")}
       <div class="grid-auto">${catalog}</div>
       <p class="note">
         <b>安装前确认：</b>本机有 Node 20+ 与 npm；命令首次运行会通过 npx 拉取包。
@@ -436,7 +459,25 @@ function renderSkills() {
     </section>
 
     <section class="section">
-      ${sectionHead("05", "内置技能", "随 Q 提供，工具白名单都包含 shell 与文件读写。")}
+      ${sectionHead("05", "在线市场", "实时读取 ClawHub 技能市场；查询为空时按下载量展示热门技能。")}
+      <div class="market-bar">
+        <label class="market-search">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5L14 14" /></svg>
+          <input id="skillMarketSearch" type="search" placeholder="搜索技能：pdf、design、excel…" autocomplete="off" />
+        </label>
+        <button class="market-btn" id="skillMarketBtn" type="button">搜索</button>
+        <a class="market-link" href="https://clawhub.ai/" target="_blank" rel="noreferrer">ClawHub ↗</a>
+      </div>
+      <div class="market-grid" id="skillMarket"><div class="market-loading">正在读取 ClawHub…</div></div>
+      <p class="note muted">
+        ClawHub 技能同样使用 <span class="inline-code">SKILL.md</span>。下载后放到
+        <span class="inline-code">&lt;dataDir&gt;/skills/&lt;id&gt;/</span>，或用 Q 的设置安装。
+        市场内容由第三方发布，安装前先读一遍正文。
+      </p>
+    </section>
+
+    <section class="section">
+      ${sectionHead("06", "内置技能", "随 Q 提供，工具白名单都包含 shell 与文件读写。")}
       <div class="grid-auto">${builtins}</div>
     </section>`;
 }
@@ -676,6 +717,229 @@ function renderErrors() {
     <p class="note muted" style="margin-top:26px">${esc(data.sourceNote)}</p>`;
 }
 
+/* ---------------- 在线市场 ---------------- */
+
+function compactCount(value) {
+  const num = Number(value) || 0;
+  if (num >= 10000) return `${(num / 10000).toFixed(1).replace(/\.0$/, "")} 万`;
+  return String(num);
+}
+
+async function fetchJson(url, timeoutMs = 12000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(url, {
+      headers: { Accept: "application/json" },
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return await response.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function mcpCommand(pkg) {
+  if (!pkg?.identifier) return "";
+  const args = (pkg.runtimeArguments ?? [])
+    .map((item) => (typeof item === "string" ? item : item?.value))
+    .filter((value) => typeof value === "string" && value.trim());
+  const hint = (pkg.runtimeHint || "").trim();
+  if (pkg.registryType === "npm") {
+    return `${hint || "npx"} ${args.length ? args.join(" ") : "-y"} ${pkg.identifier}`;
+  }
+  if (pkg.registryType === "pypi") {
+    return `${hint || "uvx"} ${args.join(" ")} ${pkg.identifier}`.replace(/\s+/g, " ");
+  }
+  if (pkg.registryType === "oci") {
+    return `docker run -i --rm ${pkg.identifier}`;
+  }
+  // 其它包类型（如 dxt）没有可直接落地的本地命令，交给来源页说明。
+  return "";
+}
+
+function mcpRunRank(server) {
+  const pkg = (server.packages ?? [])[0];
+  if (!pkg) return 2;
+  const type = pkg.registryType;
+  const stdio = !pkg.transport || pkg.transport.type === "stdio";
+  return (type === "npm" || type === "pypi" || type === "oci") && stdio ? 0 : 1;
+}
+
+function renderMcpMarket(items) {
+  const box = $("#mcpMarket");
+  if (!box) return;
+  if (!items.length) {
+    box.innerHTML = `<div class="market-loading">没有匹配的 server，换个关键词试试。</div>`;
+    return;
+  }
+  box.innerHTML = items
+    .map((server) => {
+      const pkg = (server.packages ?? [])[0];
+      const remote = (server.remotes ?? [])[0];
+      const cmd = pkg ? mcpCommand(pkg) : "";
+      const requiredEnv = (pkg?.environmentVariables ?? []).filter((item) => item?.isRequired).length;
+      const transport = pkg
+        ? `${pkg.registryType || "package"} · ${pkg.transport?.type || "stdio"}`
+        : remote
+          ? `remote · ${remote.type || "http"}`
+          : "registry";
+      const link =
+        server.repository?.url ||
+        server.websiteUrl ||
+        `https://registry.modelcontextprotocol.io/?search=${encodeURIComponent(server.name || "")}`;
+      return `
+        <article class="market-card">
+          <div>
+            <h3>${esc(server.title || server.name)}</h3>
+            <span class="mk-sub">${esc(server.name)} · v${esc(server.version || "—")}</span>
+          </div>
+          <p class="mk-desc">${esc(server.description || "该条目没有提供描述。")}</p>
+          <div class="chips">
+            <span class="chip">${esc(transport)}</span>
+            ${requiredEnv ? `<span class="chip warn">${requiredEnv} 个必填环境变量</span>` : ""}
+          </div>
+          ${cmd ? `<div class="mk-cmd">${esc(cmd)}</div>` : remote?.url ? `<div class="mk-cmd">${esc(remote.url)}</div>` : ""}
+          <div class="mk-actions">
+            <a class="mini-btn" href="${esc(link)}" target="_blank" rel="noreferrer">查看来源 ↗</a>
+            ${cmd ? `<button class="mini-btn" type="button" data-copy-text="${esc(cmd)}">复制命令</button>` : `<span class="chip">${remote ? "远程" : "非标准包"}</span>`}
+          </div>
+        </article>`;
+    })
+    .join("");
+}
+
+async function loadMcpMarket(query = "") {
+  const box = $("#mcpMarket");
+  if (!box) return;
+  const key = query.trim().toLowerCase();
+  const seq = ++MARKET.mcp.seq;
+  if (MARKET.mcp.cache.has(key)) {
+    renderMcpMarket(MARKET.mcp.cache.get(key));
+    return;
+  }
+  box.innerHTML = `<div class="market-loading">正在读取官方 Registry…</div>`;
+  try {
+    const url = new URL("https://registry.modelcontextprotocol.io/v0/servers");
+    url.searchParams.set("limit", "100");
+    url.searchParams.set("version", "latest");
+    if (key) url.searchParams.set("search", query.trim());
+    const data = await fetchJson(url.toString());
+    const all = (data.servers ?? []).map((entry) => entry?.server).filter(Boolean);
+    // stdio 可运行的包优先；远程与其它包类型保留，但排在后面。
+    const items = all
+      .map((server, index) => ({ server, rank: mcpRunRank(server), index }))
+      .sort((a, b) => a.rank - b.rank || a.index - b.index)
+      .slice(0, 12)
+      .map((entry) => entry.server);
+    MARKET.mcp.cache.set(key, items);
+    if (seq === MARKET.mcp.seq) renderMcpMarket(items);
+  } catch (error) {
+    if (seq !== MARKET.mcp.seq) return;
+    box.innerHTML = `<div class="market-error">在线市场暂时不可用（${esc(error.message)}）。可以直接访问
+      <a href="https://registry.modelcontextprotocol.io/" target="_blank" rel="noreferrer">官方 Registry</a>。</div>`;
+  }
+}
+
+function normalizeClawSkill(item) {
+  const owner = item.ownerHandle || item.native?.ownerHandle || "";
+  const slug = item.slug || item.native?.skill?.slug || "";
+  const skill = item.native?.skill ?? {};
+  const stats = item.stats ?? skill.stats ?? {};
+  const canonical = item.canonicalUrl || item.links?.canonical || (owner && slug ? `/${owner}/skills/${slug}` : "/");
+  return {
+    slug,
+    owner,
+    title: item.displayName || skill.displayName || slug,
+    summary: item.summary || skill.summary || "",
+    downloads: item.downloads ?? stats.downloads ?? 0,
+    categories: item.categories ?? skill.categories ?? [],
+    url: `https://clawhub.ai${canonical.startsWith("/") ? canonical : `/${canonical}`}`,
+  };
+}
+
+function renderSkillMarket(items) {
+  const box = $("#skillMarket");
+  if (!box) return;
+  if (!items.length) {
+    box.innerHTML = `<div class="market-loading">没有匹配的技能，换个关键词试试。</div>`;
+    return;
+  }
+  box.innerHTML = items
+    .map(
+      (skill) => `
+      <article class="market-card">
+        <div>
+          <h3>${esc(skill.title)}</h3>
+          <span class="mk-sub">@${esc(skill.owner || "unknown")} · ${compactCount(skill.downloads)}次下载</span>
+        </div>
+        <p class="mk-desc">${esc(skill.summary || "该技能没有提供摘要，打开市场页查看正文。")}</p>
+        <div class="chips">
+          ${(skill.categories ?? [])
+            .slice(0, 3)
+            .map((category) => `<span class="chip">${esc(category)}</span>`)
+            .join("")}
+        </div>
+        <div class="mk-actions">
+          <a class="mini-btn" href="${esc(skill.url)}" target="_blank" rel="noreferrer">打开市场页 ↗</a>
+          <span class="chip">SKILL.md</span>
+        </div>
+      </article>`,
+    )
+    .join("");
+}
+
+async function loadSkillMarket(query = "") {
+  const box = $("#skillMarket");
+  if (!box) return;
+  const key = query.trim().toLowerCase();
+  const seq = ++MARKET.skills.seq;
+  if (MARKET.skills.cache.has(key)) {
+    renderSkillMarket(MARKET.skills.cache.get(key));
+    return;
+  }
+  box.innerHTML = `<div class="market-loading">正在读取 ClawHub…</div>`;
+  try {
+    const url = key
+      ? new URL("https://clawhub.ai/api/v1/search")
+      : new URL("https://clawhub.ai/api/v1/skills");
+    if (key) {
+      url.searchParams.set("q", query.trim());
+    } else {
+      url.searchParams.set("limit", "12");
+      url.searchParams.set("sort", "downloads");
+    }
+    const data = await fetchJson(url.toString());
+    const raw = key ? data.results ?? [] : data.items ?? [];
+    const items = raw.map(normalizeClawSkill).filter((skill) => skill.slug);
+    MARKET.skills.cache.set(key, items);
+    if (seq === MARKET.skills.seq) renderSkillMarket(items);
+  } catch (error) {
+    if (seq !== MARKET.skills.seq) return;
+    box.innerHTML = `<div class="market-error">在线市场暂时不可用（${esc(error.message)}）。可以直接访问
+      <a href="https://clawhub.ai/" target="_blank" rel="noreferrer">ClawHub</a>。</div>`;
+  }
+}
+
+function scheduleMarket(kind, query) {
+  clearTimeout(MARKET[kind].timer);
+  MARKET[kind].timer = setTimeout(() => {
+    if (kind === "mcp") loadMcpMarket(query);
+    else loadSkillMarket(query);
+  }, 400);
+}
+
+function loadMarketForRoute(route) {
+  if (route === "mcp") {
+    const input = $("#mcpMarketSearch");
+    loadMcpMarket(input ? input.value : "");
+  } else if (route === "skills") {
+    const input = $("#skillMarketSearch");
+    loadSkillMarket(input ? input.value : "");
+  }
+}
+
 /* ---------------- 搜索 ---------------- */
 
 function buildSearchIndex() {
@@ -884,6 +1148,7 @@ function renderRoute() {
   else if (route === "policy") view.innerHTML = renderPolicy();
   else if (route === "errors") view.innerHTML = renderErrors();
 
+  loadMarketForRoute(route);
   closeMobileMenu();
   afterRender();
 }
@@ -1041,6 +1306,13 @@ function bindEvents() {
       return;
     }
 
+    const marketBtn = event.target.closest("#mcpMarketBtn, #skillMarketBtn");
+    if (marketBtn) {
+      if (marketBtn.id === "mcpMarketBtn") loadMcpMarket($("#mcpMarketSearch")?.value ?? "");
+      else loadSkillMarket($("#skillMarketSearch")?.value ?? "");
+      return;
+    }
+
     const filter = event.target.closest("[data-group]");
     if (filter) {
       state.errorGroup = filter.dataset.group;
@@ -1054,6 +1326,14 @@ function bindEvents() {
   });
 
   document.addEventListener("input", (event) => {
+    if (event.target.id === "mcpMarketSearch") {
+      scheduleMarket("mcp", event.target.value);
+      return;
+    }
+    if (event.target.id === "skillMarketSearch") {
+      scheduleMarket("skills", event.target.value);
+      return;
+    }
     if (event.target.id !== "errFilter") return;
     state.errorQuery = event.target.value;
     const active = document.activeElement === event.target;
@@ -1062,6 +1342,17 @@ function bindEvents() {
       const input = $("#errFilter");
       input.focus();
       input.setSelectionRange(input.value.length, input.value.length);
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    if (event.target.id === "mcpMarketSearch") {
+      event.preventDefault();
+      loadMcpMarket(event.target.value);
+    } else if (event.target.id === "skillMarketSearch") {
+      event.preventDefault();
+      loadSkillMarket(event.target.value);
     }
   });
 }
