@@ -1,0 +1,385 @@
+{
+  "summary": "Q 把所有错误码的人话说明集中在一个文案表里：每条只回答三件事——问题范围多大、有什么后果、现在该做什么。reversible 只用于界面提示，不参与权限判断。",
+  "sourceNote": "来源：src/kernel/messages.ts 的 ERROR_HINTS。运行期组是代码直接抛出的 message，不对应错误码。",
+  "groups": [
+    {
+      "id": "skill",
+      "title": "技能与前置校验",
+      "items": [
+        {
+          "code": "skill_parse_error",
+          "zh": "SKILL.md 的 front-matter 解析失败：检查首尾 --- 是否闭合、键名是否小写、数组是否写成 [a, b]。",
+          "en": "SKILL.md front-matter failed to parse: check the closing delimiter, lowercase keys and inline arrays.",
+          "reversible": true
+        },
+        {
+          "code": "skill_missing_field",
+          "zh": "技能缺少必填字段 name 或 description：补上后重新加载；缺任一项该技能会被整条跳过。",
+          "en": "The skill lacks a required name or description field: add it and reload, otherwise the skill is skipped.",
+          "reversible": true
+        },
+        {
+          "code": "skill_tool_not_allowed",
+          "zh": "该工具不在当前技能的白名单里：换用技能声明的工具，或先载入另一个技能再调用它。",
+          "en": "This tool is outside the active skill allowlist: use a declared tool, or load a different skill first.",
+          "reversible": true
+        },
+        {
+          "code": "frontmatter_missing",
+          "zh": "文件没有 front-matter：首行必须是 ---，并用另一行 --- 收尾，中间只写 key: value。",
+          "en": "Front-matter is missing: the first line must be three dashes and a matching closing line must follow.",
+          "reversible": true
+        },
+        {
+          "code": "frontmatter_invalid",
+          "zh": "front-matter 里有非法行：不支持嵌套对象和多行块，键名只能用小写字母、数字、下划线和短横线。",
+          "en": "Invalid line inside front-matter: nested objects and multiline blocks are unsupported; keys must be flat.",
+          "reversible": true
+        }
+      ]
+    },
+    {
+      "id": "path",
+      "title": "路径守卫（硬拒）",
+      "items": [
+        {
+          "code": "path_protected_git",
+          "zh": ".git 内部由 git 工具维护：改用 git_status、git_diff、git_commit 操作；直接写会破坏仓库，损坏后无法用普通手段还原。",
+          "en": "Files under .git are managed by git: use git_status, git_diff or git_commit instead of writing them directly.",
+          "reversible": false
+        },
+        {
+          "code": "path_protected_credentials",
+          "zh": "凭据目录（.ssh、.aws、.gnupg 等）不接受工具写入：请用户手动操作，或先把文件复制到工作区再改；覆盖后原凭据无法找回。",
+          "en": "Credential directories such as .ssh and .aws are off limits: ask the user to change them or copy files out first.",
+          "reversible": false
+        },
+        {
+          "code": "path_protected_system",
+          "zh": "系统目录不接受工具写入：在工作区内完成改动再交给用户部署；系统文件被改写后无法自动还原。",
+          "en": "System directories are read-only for tools: make changes inside the workspace and let the user deploy them.",
+          "reversible": false
+        },
+        {
+          "code": "path_protected_root",
+          "zh": "删除目标指向工作区根或其祖先：请给出具体文件或目录；根目录一旦删除无法恢复，工具不会执行。",
+          "en": "The delete target is the workspace root or an ancestor: name a concrete file; deleting the root is unrecoverable.",
+          "reversible": false
+        }
+      ]
+    },
+    {
+      "id": "plan",
+      "title": "审批与计划",
+      "items": [
+        {
+          "code": "dirty_worktree_requires_approval",
+          "zh": "工作区有未提交改动，补丁可能和你的修改冲突：先 git_status 看清变更并提交或 stash，再批准这次操作。",
+          "en": "The worktree has uncommitted changes that may conflict: review with git_status and commit or stash first.",
+          "reversible": true
+        },
+        {
+          "code": "approval_unavailable",
+          "zh": "当前没有可用的审批通道（子代理或无人值守场景）：改成只读操作，或回到主会话带明确授权重新发起。",
+          "en": "No approval channel is available in this context: fall back to read-only work or re-request from the main session.",
+          "reversible": true
+        },
+        {
+          "code": "plan_mode_readonly",
+          "zh": "计划阶段只能用只读工具：先用 read_file、list_files 探索代码，计划批准后再写文件或执行命令。",
+          "en": "Plan mode is read-only: explore with read_file and list_files first, and wait for approval before writing.",
+          "reversible": true
+        },
+        {
+          "code": "submit_plan_invalid",
+          "zh": "计划内容不合法：步骤限 1-50 条、每条不超过 500 字，状态只能是 pending、in_progress 或 done，按这个格式改完再提交。",
+          "en": "Invalid plan payload: keep 1-50 steps under 500 characters each, with pending, in_progress or done status.",
+          "reversible": true
+        },
+        {
+          "code": "submit_plan_rejected",
+          "zh": "计划被拒：计划阶段必须先探索代码，补几次 read_file 或 list_files 拿到事实后重新提交。",
+          "en": "The plan was rejected: explore the code with read_file or list_files first, then submit the plan again.",
+          "reversible": true
+        }
+      ]
+    },
+    {
+      "id": "git",
+      "title": "Git 工具",
+      "items": [
+        {
+          "code": "git_unavailable",
+          "zh": "本机没有可用的 git：安装 git 并确保在 PATH 里，或者改用文件工具直接编辑。",
+          "en": "git is not available on this machine: install it and add it to PATH, or edit files with file tools.",
+          "reversible": true
+        },
+        {
+          "code": "not_a_git_repo",
+          "zh": "当前目录和上层都不是 git 仓库：先在正确目录执行 git init，或切到仓库内的工作目录再试。",
+          "en": "Not inside a git repository: run git init in the right directory, or switch to the repository workspace.",
+          "reversible": true
+        },
+        {
+          "code": "git_forbidden_subcommand",
+          "zh": "该 git 动词或参数被安全策略禁止（force push、reset --hard 会改写历史）：改用 git_commit，或让用户手动执行；历史一旦改写无法自动恢复。",
+          "en": "This git verb or flag is blocked by policy because it rewrites history; use git_commit or ask the user to run it manually.",
+          "reversible": false
+        },
+        {
+          "code": "git_timeout",
+          "zh": "git 命令超时：仓库可能过大或存在 index.lock，确认没有其它 git 进程占用后重新执行。",
+          "en": "The git command timed out: a large repo or a stale index.lock is likely; ensure no other git process runs.",
+          "reversible": true
+        },
+        {
+          "code": "git_failed",
+          "zh": "git 返回非零退出码：先读 stderr 的具体报错（冲突、未跟踪文件、权限），处理完再重复这一步；把完整错误原文一起发出来，能定位到具体原因。",
+          "en": "git exited with a non-zero code: read stderr for the real cause such as conflicts, then retry; include the full error text.",
+          "reversible": true
+        }
+      ]
+    },
+    {
+      "id": "market",
+      "title": "市场与安装",
+      "items": [
+        {
+          "code": "index_missing",
+          "zh": "找不到市场索引：确认 .q/market.json 或数据目录下的 index.json 是否存在，路径不对就先改路径再同步。",
+          "en": "Market index not found: check .q/market.json or the data-dir index.json path before syncing again.",
+          "reversible": true
+        },
+        {
+          "code": "index_invalid",
+          "zh": "索引 JSON 解析失败：用 JSON 校验工具定位到具体行，修好 items 数组后重新 validate，别整表重写。",
+          "en": "The index JSON failed to parse: locate the offending line with a JSON validator and fix the items array.",
+          "reversible": true
+        },
+        {
+          "code": "invalid_id",
+          "zh": "条目 id 不合规：必须以小写字母或数字开头、2-64 位、只含 . _ -，改完再 validate 一次。",
+          "en": "Invalid item id: start with a lowercase letter or digit, 2-64 chars, only dots, underscores and dashes.",
+          "reversible": true
+        },
+        {
+          "code": "invalid_type",
+          "zh": "type 只能是 plugin、skill 或 mcp：把该条目的 type 字段改成三者之一后重新校验。",
+          "en": "type must be one of plugin, skill or mcp: correct that field in the entry and validate again.",
+          "reversible": true
+        },
+        {
+          "code": "empty_version",
+          "zh": "version 是空的：补一个形如 1.0.0 的语义化版本，市场靠它判断升级与冲突。",
+          "en": "version is empty: add a semantic version such as 1.0.0, which the market uses for upgrade checks.",
+          "reversible": true
+        },
+        {
+          "code": "invalid_source",
+          "zh": "source 配置不完整：kind=git 要 url，kind=local-dir 要 path，补全后重新自检。",
+          "en": "Incomplete source config: kind=git requires url, kind=local-dir requires path; fill it in and re-validate.",
+          "reversible": true
+        },
+        {
+          "code": "entry_escape",
+          "zh": "entry 指到了条目目录之外：改成目录内的相对路径，不能以 / 开头，也不能包含 ..。",
+          "en": "entry escapes the item directory: use a relative path inside it, without a leading slash or double dots.",
+          "reversible": true
+        },
+        {
+          "code": "entry_missing",
+          "zh": "entry 指向的文件不存在：确认打包时带上了入口文件，或修正 manifest 里的相对路径。",
+          "en": "The entry file does not exist: include it in the package or fix the relative path in the manifest.",
+          "reversible": true
+        },
+        {
+          "code": "duplicate_id",
+          "zh": "同一份索引里 id 重复：合并或改名；id 是安装与启停的唯一键，重复时后一条会覆盖前一条。",
+          "en": "Duplicate id in one index: merge or rename, because id is the unique key for install and enable state.",
+          "reversible": true
+        },
+        {
+          "code": "env_plaintext_in_index",
+          "zh": "索引里出现了明文密钥：立刻删除并轮换该密钥；索引会公开分发，已泄露的值无法收回。",
+          "en": "Plaintext secret found in the index: delete it and rotate the credential, since a published index cannot be recalled.",
+          "reversible": false
+        },
+        {
+          "code": "source_missing",
+          "zh": "找不到条目源目录：确认 path 存在或 git url 可访问，安装前先用 market/validate 自检。",
+          "en": "Item source directory missing: verify the local path or git url, and run market/validate before installing.",
+          "reversible": true
+        },
+        {
+          "code": "manifest_missing",
+          "zh": "缺少 manifest.json：plugin 与 mcp 条目必须带清单，补齐 id、version、entry 后重新打包。",
+          "en": "manifest.json is missing: plugin and mcp items need it; add id, version and entry, then repackage.",
+          "reversible": true
+        },
+        {
+          "code": "version_conflict",
+          "zh": "本地已装同版本或更高优先级版本：确实要覆盖就带 force，否则先 market/remove 再安装。",
+          "en": "A conflicting version is installed: pass force to overwrite, or run market/remove first and install again.",
+          "reversible": true
+        },
+        {
+          "code": "checksum_mismatch",
+          "zh": "文件校验和对不上：多半是下载被截断或源已更新，删掉缓存重新同步后再安装。",
+          "en": "Checksum mismatch: the download was likely truncated or the source changed; clear the cache and sync again.",
+          "reversible": true
+        },
+        {
+          "code": "unsupported_type",
+          "zh": "当前版本的市场只支持 plugin / skill / mcp 三类；如果你手上是别的形态，请改用这三类中的一种来打包。",
+          "en": "This market version only supports plugin, skill and mcp; repackage the item as one of those three types.",
+          "reversible": true
+        },
+        {
+          "code": "feature_disabled",
+          "zh": "市场功能被关掉了：在设置里打开 market 开关，或直接用本地路径安装而不走市场。",
+          "en": "The market feature is disabled: enable the market flag in settings, or install from a local path instead.",
+          "reversible": true
+        },
+        {
+          "code": "invalid_params",
+          "zh": "参数不合法：核对必填字段与类型，例如 id 必须是非空字符串、path 必须是工作区内的路径；把完整错误原文一起发出来，能定位到具体原因。",
+          "en": "Invalid parameters: check required fields and types, such as a non-empty id; include the full error text to pinpoint the cause.",
+          "reversible": true
+        },
+        {
+          "code": "io_error",
+          "zh": "本地读写失败：先看磁盘剩余空间和目录权限，关闭占用该文件的程序后重跑同一步骤；把完整错误原文一起发出来，能定位到具体原因。",
+          "en": "Local read or write failed: check free disk space and permissions, then rerun; include the full error text to pinpoint the cause.",
+          "reversible": true
+        }
+      ]
+    },
+    {
+      "id": "artifact",
+      "title": "产物声明",
+      "items": [
+        {
+          "code": "artifact_invalid_declaration",
+          "zh": "产物声明不是一个对象：请改用包含 key、title、kind、contract、capabilities 五个字段的对象重新声明。",
+          "en": "The artifact declaration must be an object with key, title, kind, contract and capabilities fields.",
+          "reversible": true
+        },
+        {
+          "code": "artifact_invalid_key",
+          "zh": "产物 key 不合法：请改成小写字母开头、只含小写字母数字连字符、长度 1-64；key 会用作文件名，不能含大写、空格、斜杠或中文。",
+          "en": "Invalid artifact key: start lowercase, use only lowercase letters, digits and hyphens, max 64 chars; it becomes a filename.",
+          "reversible": true
+        },
+        {
+          "code": "artifact_invalid_title",
+          "zh": "产物标题不合法：请改成 1-120 字的非空字符串；过长的标题在卡片里会被截断到不可读。",
+          "en": "Invalid artifact title: a non-empty string of 1-120 characters; longer titles get truncated in the card.",
+          "reversible": true
+        },
+        {
+          "code": "artifact_invalid_kind",
+          "zh": "产物形态不合法：请改成 design、slides、doc、sheet 或 page 之一再声明。",
+          "en": "Invalid artifact kind: use one of design, slides, doc, sheet or page.",
+          "reversible": true
+        },
+        {
+          "code": "artifact_invalid_contract",
+          "zh": "产物契约版本不合法：请改成 q-1.0 这样的格式（小写前缀 + 主.次 版本号）再声明。",
+          "en": "Invalid artifact contract: use a form like q-1.0 (lowercase prefix plus major.minor).",
+          "reversible": true
+        },
+        {
+          "code": "artifact_invalid_tint",
+          "zh": "产物色调不在允许列表：请改用 violet、blue、teal、green、yellow、orange、red、gray 之一。",
+          "en": "Artifact tint is not allowed: pick one of violet, blue, teal, green, yellow, orange, red or gray.",
+          "reversible": true
+        },
+        {
+          "code": "artifact_invalid_icon",
+          "zh": "产物图标不在允许列表：请改用 palette、slides、document、table、page、code、chart 之一。",
+          "en": "Artifact icon is not allowed: pick one of palette, slides, document, table, page, code or chart.",
+          "reversible": true
+        },
+        {
+          "code": "artifact_invalid_capabilities",
+          "zh": "产物能力声明格式不合法：请改用对象，且 downloads、comments、assets 三项的值只能是布尔值。",
+          "en": "Invalid artifact capabilities: capabilities must be an object; downloads, comments and assets take booleans.",
+          "reversible": true
+        },
+        {
+          "code": "artifact_unsupported_capability",
+          "zh": "产物声明了 Q 不支持的能力位：Q 是本地应用，没有云端房间、数据库或用户体系；请删掉这些能力位，只声明本机支持的能力。",
+          "en": "The artifact declares a capability Q does not support: Q is local-only and has no cloud rooms, databases or user system.",
+          "reversible": true
+        },
+        {
+          "code": "artifact_unsupported_flag",
+          "zh": "产物开关不在允许列表：请改用 bottom_toolbar、full_bleed、print_friendly 之一，其它开关本地渲染没有对应实现。",
+          "en": "Artifact flag is not allowed: use bottom_toolbar, full_bleed or print_friendly; other flags have no local rendering.",
+          "reversible": true
+        },
+        {
+          "code": "artifact_files_outside_workspace",
+          "zh": "产物文件逃出了工作区：请改回工作区内的相对路径，不能用 ../ 或绝对路径指向外部。",
+          "en": "An artifact file escapes the workspace: files must be workspace-relative paths, not ../ or absolute paths.",
+          "reversible": true
+        },
+        {
+          "code": "artifact_invalid_files",
+          "zh": "产物文件列表不合法：请改成字符串数组，每一项都是非空的工作区相对路径。",
+          "en": "Invalid artifact files: files must be an array of non-empty, workspace-relative strings.",
+          "reversible": true
+        }
+      ]
+    },
+    {
+      "id": "runtime",
+      "title": "运行期提示（非错误码）",
+      "note": "这些是 mcp.ts / skills.ts / rpc.ts 直接抛出的 message，站点按源码原文收录，便于对照日志。",
+      "items": [
+        {
+          "code": "MCP server \"<name>\" 缺少 command",
+          "zh": "mcp.json 里该 server 没有 command：补上可执行文件路径或 npx。",
+          "en": "The MCP server config has no command: add an executable path or npx.",
+          "reversible": true
+        },
+        {
+          "code": "MCP 请求超时：<server>/<method>",
+          "zh": "握手或工具调用超过 10 秒：server 可能启动慢或卡死，先单独运行 command 看是否正常。",
+          "en": "The MCP request timed out after 10 seconds: verify the server starts correctly on its own.",
+          "reversible": true
+        },
+        {
+          "code": "MCP server \"<name>\" exited (code=<n>)",
+          "zh": "子进程已退出，该 server 的挂起请求全部失败：查看它自身的 stderr 输出，其它 server 不受影响。",
+          "en": "The MCP process exited and its pending requests failed: inspect its stderr output; other servers are unaffected.",
+          "reversible": true
+        },
+        {
+          "code": "MCP server \"<name>\" 已关闭",
+          "zh": "连接已关闭（重连或退出时）：重新执行 mcp/reload 或在设置里重连。",
+          "en": "The connection is closed after reload or shutdown: run mcp/reload or reconnect from settings.",
+          "reversible": true
+        },
+        {
+          "code": "name and command required",
+          "zh": "mcp/add 缺少 name 或 command：两者都必填，补全后再提交。",
+          "en": "mcp/add requires both name and command.",
+          "reversible": true
+        },
+        {
+          "code": "skill_not_found: <id>",
+          "zh": "三个来源里都没有这个 id：确认目录名、front-matter 的 id 与调用参数三者一致。",
+          "en": "No skill with this id in any of the three sources: align the folder name, front-matter id and call argument.",
+          "reversible": true
+        },
+        {
+          "code": "skill_disabled: <id>",
+          "zh": "技能存在但被停用：在市场或设置里重新启用后再调用。",
+          "en": "The skill exists but is disabled: enable it in the market or settings first.",
+          "reversible": true
+        }
+      ]
+    }
+  ]
+}

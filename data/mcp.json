@@ -1,0 +1,187 @@
+{
+  "summary": "Q 以本机 stdio 子进程连接外部 MCP server：启动后完成 initialize 握手，读取 tools/list，再把每个工具适配成内核工具。桌面端连接后把工具注册进会话工具集，命名统一为 mcp__<server>__<tool>；内核另有 tool_search 目录模式，可按关键词延迟加载 schema。",
+  "configPath": "<dataDir>/mcp.json",
+  "configNote": "dataDir 默认为 <cwd>/.fusion-data，可用 FUSION_DATA_DIR 覆盖。文件缺失或 JSON 非法时按空配置处理，不影响启动。",
+  "protocolVersion": "2024-11-05",
+  "timeoutMs": 10000,
+  "toolPrefix": "mcp__<server>__<tool>",
+  "configExample": {
+    "servers": {
+      "filesystem": {
+        "command": "npx",
+        "args": ["-y", "@modelcontextprotocol/server-filesystem", "C:\\Users\\you\\project"],
+        "env": {},
+        "enabled": true
+      },
+      "github": {
+        "command": "npx",
+        "args": ["-y", "@modelcontextprotocol/server-github"],
+        "env": {
+          "GITHUB_PERSONAL_ACCESS_TOKEN": "${ENV:GITHUB_PERSONAL_ACCESS_TOKEN}"
+        }
+      }
+    }
+  },
+  "fields": [
+    {
+      "key": "command",
+      "type": "string",
+      "required": true,
+      "desc": "要启动的可执行文件。缺省时连接直接报错「缺少 command」。"
+    },
+    {
+      "key": "args",
+      "type": "string[]",
+      "required": false,
+      "desc": "传给 command 的参数数组，写入时统一转成字符串。"
+    },
+    {
+      "key": "env",
+      "type": "Record<string,string>",
+      "required": false,
+      "desc": "附加环境变量，与 process.env 合并。值支持 ${ENV:NAME} 引用，spawn 时才解析，磁盘上不落明文。"
+    },
+    {
+      "key": "cwd",
+      "type": "string",
+      "required": false,
+      "desc": "子进程工作目录。相对路径以 Q 进程为准，建议写绝对路径。"
+    },
+    {
+      "key": "enabled",
+      "type": "boolean",
+      "required": false,
+      "desc": "per-server 开关。缺省视为启用；false 时 connectAll 跳过该 server，工具不注册。"
+    }
+  ],
+  "lifecycle": [
+    {
+      "step": "读取配置",
+      "desc": "loadMcpConfig 宽容读取；同时兼容旧字段 mcpServers，统一归一到 servers。"
+    },
+    {
+      "step": "过滤停用",
+      "desc": "enabled === false 的 server 直接跳过，不计入错误。"
+    },
+    {
+      "step": "spawn 子进程",
+      "desc": "按 command / args / cwd / env 启动，stdio 三通道，windowsHide 开启。"
+    },
+    {
+      "step": "initialize 握手",
+      "desc": "发送 protocolVersion 2024-11-05，收到结果后发 notifications/initialized。"
+    },
+    {
+      "step": "列举工具",
+      "desc": "tools/list 拉取 name / description / inputSchema；单个 server 失败只记入 errors，不影响其它 server。"
+    },
+    {
+      "step": "适配工具",
+      "desc": "工具名改写为 mcp__<server>__<tool>，调用时转发 tools/call，只拼接 content 中的 text 片段。"
+    }
+  ],
+  "rpc": [
+    { "method": "mcp/list", "params": "—", "result": "McpServerDTO[]", "desc": "列出配置中的 server、连接状态、工具名与错误。" },
+    { "method": "mcp/add", "params": "{ name, command, args?, env? }", "result": "{ ok, error? }", "desc": "新增或覆盖一个 server，写入 mcp.json 后立即重连。name 与 command 必填。" },
+    { "method": "mcp/remove", "params": "{ name }", "result": "{ ok }", "desc": "删除配置项并重连；ok 表示原本是否存在。" },
+    { "method": "mcp/test", "params": "{ name?, command?, args? }", "result": "{ ok, tools: string[], error? }", "desc": "临时连接并列出工具名，测完即关闭，不写入配置。" },
+    { "method": "mcp/reload", "params": "—", "result": "{ ok: true }", "desc": "重新读取 mcp.json 并连接全部 server。" }
+  ],
+  "notes": [
+    "外部 server 的 stderr 不会进入协议通道，避免污染 NDJSON 帧。",
+    "请求默认 10 秒超时；超时报错为「MCP 请求超时：<server>/<method>」。",
+    "子进程退出会让该 server 的所有挂起请求失败，其它 server 继续可用。",
+    "MCP 工具在审批策略里按外部工具处理：基础分 55，非「完全访问」时即便自动审批也会抬成询问。",
+    "桌面端在启动与重连时把适配工具注册进会话；重连会清空已有会话，下一轮自动重建工具集。"
+  ],
+  "catalog": [
+    {
+      "name": "filesystem",
+      "package": "@modelcontextprotocol/server-filesystem",
+      "command": "npx -y @modelcontextprotocol/server-filesystem <允许目录>",
+      "desc": "对指定目录做读写、列目录、搜索与移动。适合把 Q 的工作区之外再显式开一个受控目录。",
+      "tags": ["文件", "官方参考"],
+      "env": []
+    },
+    {
+      "name": "github",
+      "package": "@modelcontextprotocol/server-github",
+      "command": "npx -y @modelcontextprotocol/server-github",
+      "desc": "检索仓库、issue、PR 与文件内容。需要 PAT；建议用 ${ENV:...} 引用，不把令牌写进 mcp.json。",
+      "tags": ["代码托管", "官方参考"],
+      "env": ["GITHUB_PERSONAL_ACCESS_TOKEN"]
+    },
+    {
+      "name": "memory",
+      "package": "@modelcontextprotocol/server-memory",
+      "command": "npx -y @modelcontextprotocol/server-memory",
+      "desc": "基于知识图谱的长期记忆 server。与 Q 自带的长期记忆相互独立，可按需并存。",
+      "tags": ["记忆", "官方参考"],
+      "env": []
+    },
+    {
+      "name": "sequential-thinking",
+      "package": "@modelcontextprotocol/server-sequential-thinking",
+      "command": "npx -y @modelcontextprotocol/server-sequential-thinking",
+      "desc": "把复杂问题拆成可修订的思考步骤，适合长链路推理与方案评审。",
+      "tags": ["推理", "官方参考"],
+      "env": []
+    },
+    {
+      "name": "fetch",
+      "package": "@modelcontextprotocol/server-fetch",
+      "command": "npx -y @modelcontextprotocol/server-fetch",
+      "desc": "抓取网页并转换成 Markdown，支持提取正文。适合把外部文档带进对话。",
+      "tags": ["网络", "官方参考"],
+      "env": []
+    },
+    {
+      "name": "brave-search",
+      "package": "@modelcontextprotocol/server-brave-search",
+      "command": "npx -y @modelcontextprotocol/server-brave-search",
+      "desc": "通过 Brave Search API 做网页与本地搜索，需要 API Key。",
+      "tags": ["搜索", "官方参考"],
+      "env": ["BRAVE_API_KEY"]
+    },
+    {
+      "name": "slack",
+      "package": "@modelcontextprotocol/server-slack",
+      "command": "npx -y @modelcontextprotocol/server-slack",
+      "desc": "读取频道历史、发消息、管理频道。需要 Bot Token 与 Team ID。",
+      "tags": ["协作", "官方参考"],
+      "env": ["SLACK_BOT_TOKEN", "SLACK_TEAM_ID"]
+    },
+    {
+      "name": "postgres",
+      "package": "@modelcontextprotocol/server-postgres",
+      "command": "npx -y @modelcontextprotocol/server-postgres <连接串>",
+      "desc": "以只读方式查询 PostgreSQL：列 schema、执行 SELECT。连接串含密码时同样建议用环境变量引用。",
+      "tags": ["数据库", "官方参考"],
+      "env": []
+    },
+    {
+      "name": "sqlite",
+      "package": "@modelcontextprotocol/server-sqlite",
+      "command": "npx -y @modelcontextprotocol/server-sqlite <db 文件>",
+      "desc": "读取 SQLite 表结构与数据，支持查询。适合本地数据分析。",
+      "tags": ["数据库", "官方参考"],
+      "env": []
+    },
+    {
+      "name": "puppeteer",
+      "package": "@modelcontextprotocol/server-puppeteer",
+      "command": "npx -y @modelcontextprotocol/server-puppeteer",
+      "desc": "启动浏览器做页面导航、截图与元素操作，首次运行会下载 Chromium。",
+      "tags": ["浏览器", "官方参考"],
+      "env": []
+    },
+    {
+      "name": "everything",
+      "package": "@modelcontextprotocol/server-everything",
+      "command": "npx -y @modelcontextprotocol/server-everything",
+      "desc": "官方测试用 server，覆盖 tools / prompts / resources 等能力，用来验证连接链路是否正常。",
+      "tags": ["测试", "官方参考"],
+      "env": []
+    }
+  ]
+}

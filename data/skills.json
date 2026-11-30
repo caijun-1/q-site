@@ -1,0 +1,109 @@
+{
+  "summary": "技能是一份带 front-matter 的 SKILL.md。Q 扫描三个来源，把 name 与 description 注入系统提示词的可用技能清单；模型需要细节时调用 skill_use(id) 载入正文，同时该技能声明的工具白名单生效。",
+  "sources": [
+    {
+      "id": "workspace",
+      "label": "工作区",
+      "path": "<cwd>/.q/skills/<id>/SKILL.md",
+      "priority": 3,
+      "desc": "项目级技能，跟随仓库走，优先级最高。"
+    },
+    {
+      "id": "data",
+      "label": "数据目录",
+      "path": "<dataDir>/skills/<id>/SKILL.md",
+      "priority": 2,
+      "desc": "用户手工放置的个人技能。"
+    },
+    {
+      "id": "market",
+      "label": "市场",
+      "path": "<dataDir>/market/items/<id>/SKILL.md",
+      "priority": 1,
+      "desc": "市场安装落位。启用态以 installed.json 记录为准。"
+    }
+  ],
+  "frontMatterExample": "---\nname: pdf\ndescription: 读取与抽取 PDF 文本和文档信息，按页拆分、多文件合并。\nversion: 1.0.0\ntools: [read_file, write_file, list_files, shell]\nmodel: inherit\ntags: [document, pdf]\n---\n\n# pdf 技能\n\n正文写具体步骤。",
+  "fields": [
+    { "key": "name", "required": true, "desc": "技能显示名；缺失时该条目整体跳过。" },
+    { "key": "description", "required": true, "desc": "一句话说明，进入提示词清单；超长会截断到 200 字。" },
+    { "key": "id", "required": false, "desc": "缺省取目录名；同一 id 按来源优先级覆盖。" },
+    { "key": "version", "required": false, "desc": "缺省 0.0.0。" },
+    { "key": "tools", "required": false, "desc": "白名单；缺省为只读集合。MCP 工具与插件新注册工具不在默认信任范围。" },
+    { "key": "model", "required": false, "desc": "inherit 或具体模型名；缺省 inherit。" },
+    { "key": "tags", "required": false, "desc": "检索用标签。" }
+  ],
+  "defaults": {
+    "tools": ["read_file", "list_files", "tool_search", "web_search", "echo", "update_plan"],
+    "alwaysAllowed": ["skill_use", "read_file", "list_files", "tool_search"],
+    "catalogMaxChars": 2000,
+    "descriptionMaxChars": 200,
+    "note": "未声明 tools 时只给只读集合；无论激活哪个技能，skill_use 与只读探索始终放行。"
+  },
+  "lifecycle": [
+    "扫描三来源目录下的 <sub>/SKILL.md，跳过 . 开头的隐藏目录。",
+    "解析 front-matter：首尾 --- 闭合，键名小写，数组写成 [a, b]。",
+    "按来源优先级去重：工作区 > 数据目录 > 市场。",
+    "单条解析失败只标 error，不注入提示词，也不影响其它技能。",
+    "生成清单：只含启用且解析成功的技能，总长不超过 2000 字。",
+    "模型调用 skill_use(id) 载入正文，本轮白名单生效；每轮开始前重置。"
+  ],
+  "builtins": [
+    {
+      "id": "docx",
+      "name": "docx",
+      "version": "1.0.0",
+      "description": "创建、读取、编辑 Word 文档（.docx/.dotx/模板）；支持标题层级、段落、列表、表格、代码块与分页，并能把已有 docx 解析为结构化 JSON 或纯文本。纯 Node 实现，无需安装依赖。",
+      "tools": ["read_file", "write_file", "list_files", "shell"],
+      "tags": ["document", "word", "docx"]
+    },
+    {
+      "id": "draft-design-system",
+      "name": "draft-design-system",
+      "version": "1.0.0",
+      "description": "需要从零建立或补齐设计系统、品牌规范、设计规范文档时使用；产出一个可落地的文件夹，含品牌书、design tokens、字体规范、组件状态矩阵和动效规范，并带 token 转 CSS 与完整性校验脚本。",
+      "tools": ["read_file", "write_file", "list_files", "shell"],
+      "tags": ["design-system", "tokens", "brand", "components", "motion"]
+    },
+    {
+      "id": "frontend-design",
+      "name": "frontend-design",
+      "version": "1.0.0",
+      "description": "做页面、界面、组件或视觉改版时使用；先确定产品、使用者与核心任务，再给出可执行的配色、字体与字号阶梯、间距、圆角阴影、动效，并附反模式清单与交付自查，避免模板化界面。",
+      "tools": ["read_file", "write_file", "list_files", "shell"],
+      "tags": ["design", "frontend", "ui", "visual", "css"]
+    },
+    {
+      "id": "pdf",
+      "name": "pdf",
+      "version": "1.0.0",
+      "description": "读取与抽取 PDF 文本和文档信息，按页拆分、多文件合并，也能生成简单 PDF。适用 .pdf 盘点、逐页取文本、合并、拆分、表单与附件探测；加密或扫描件会明确报错并给出能力边界。",
+      "tools": ["read_file", "write_file", "list_files", "shell"],
+      "tags": ["document", "pdf"]
+    },
+    {
+      "id": "pdf-reading",
+      "name": "pdf-reading",
+      "version": "1.0.0",
+      "description": "只读 PDF：盘点页数与元数据、抽取逐页文本、导出书签目录，不做任何写入。适合快速读懂、摘录、核对一份 .pdf；加密或扫描件会明确报错。",
+      "tools": ["read_file", "write_file", "list_files", "shell"],
+      "tags": ["document", "pdf", "read-only"]
+    },
+    {
+      "id": "pptx",
+      "name": "pptx",
+      "version": "1.0.0",
+      "description": "创建、读取 PowerPoint 演示文稿/幻灯片（.pptx/.potx/模板）；支持标题页、要点页、多级项目符号、16:9 与 4:3 尺寸，并能提取每页标题、正文与备注，纯 Node 零依赖。",
+      "tools": ["read_file", "write_file", "list_files", "shell"],
+      "tags": ["presentation", "powerpoint", "pptx"]
+    },
+    {
+      "id": "xlsx",
+      "name": "xlsx",
+      "version": "1.0.0",
+      "description": "创建、读取 Excel 表格（.xlsx）；覆盖 xlsx/工作表/多表、公式与缓存值、表头加粗，以及 xls/csv 数据整理导入，纯 Node 零依赖，无需安装 Excel。",
+      "tools": ["read_file", "write_file", "list_files", "shell"],
+      "tags": ["spreadsheet", "excel", "xlsx"]
+    }
+  ]
+}

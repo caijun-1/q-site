@@ -1,0 +1,107 @@
+{
+  "summary": "每次工具调用先由规则打分，再由可选模型复核（只升不降），最后按审批策略得出 auto / ask / deny 三选一。路径守卫在工具层硬拒，和审批通道正交：即使用户点了批准，也写不进 .git、凭据目录与系统目录。",
+  "modes": [
+    {
+      "id": "ask",
+      "label": "手动审批",
+      "desc": "低风险直接执行；中风险询问；高风险拒绝。默认档位最保守。",
+      "low": "auto",
+      "medium": "ask",
+      "high": "deny"
+    },
+    {
+      "id": "auto",
+      "label": "自动审批",
+      "desc": "规则通过即自动执行。外部 MCP 工具仍会被抬成询问，避免未经确认调用第三方能力。",
+      "low": "auto",
+      "medium": "auto",
+      "high": "auto"
+    },
+    {
+      "id": "full",
+      "label": "完全访问",
+      "desc": "不经审批直接在本机运行。plan 只读等强制拒绝仍然生效。",
+      "low": "auto",
+      "medium": "auto",
+      "high": "auto"
+    }
+  ],
+  "kernelNote": "内核还保留 deny 策略（approvalPolicy=deny）：所有调用一律拒绝，分数固定 100。",
+  "thresholds": [
+    { "level": "low", "range": "score < 30", "color": "ok" },
+    { "level": "medium", "range": "30 ≤ score < 70", "color": "warn" },
+    { "level": "high", "range": "score ≥ 70", "color": "danger" }
+  ],
+  "riskTable": [
+    { "tool": "echo", "score": 0, "reason": "—" },
+    { "tool": "tool_search", "score": 5, "reason": "搜索工具" },
+    { "tool": "list_files", "score": 5, "reason": "—" },
+    { "tool": "update_plan", "score": 5, "reason": "更新计划" },
+    { "tool": "git_status", "score": 5, "reason": "查看 git 状态" },
+    { "tool": "skill_use", "score": 10, "reason": "载入技能指令" },
+    { "tool": "read_file", "score": 10, "reason": "读取文件" },
+    { "tool": "remember", "score": 10, "reason": "写入长期记忆" },
+    { "tool": "git_diff", "score": 10, "reason": "查看 git 差异" },
+    { "tool": "web_search", "score": 35, "reason": "网络外发" },
+    { "tool": "code_mode", "score": 40, "reason": "沙箱内执行代码" },
+    { "tool": "spawn_subagent", "score": 40, "reason": "委派子代理" },
+    { "tool": "write_file / apply_patch", "score": 45, "reason": "写入文件" },
+    { "tool": "git_commit", "score": 50, "reason": "创建 git 提交" },
+    { "tool": "未注册工具", "score": 50, "reason": "未注册工具" },
+    { "tool": "mcp__<server>__<tool>", "score": 55, "reason": "外部 MCP 工具" },
+    { "tool": "shell", "score": 60, "reason": "执行 shell 命令" },
+    { "tool": "shell（命中危险命令）", "score": 95, "reason": "递归强制删除 / 格式化磁盘 / 关机重启等" }
+  ],
+  "pathRules": [
+    { "rule": "目标位于工作目录之外", "score": 90 },
+    { "rule": "路径包含 ..", "score": 85 }
+  ],
+  "dangerousCommands": [
+    "rm -rf / rm -fr 等递归强制删除",
+    "rmdir /s",
+    "del /f /s /q",
+    "format <盘符>:",
+    "mkfs",
+    "shutdown / reboot",
+    "reg delete",
+    "curl | sh、wget | bash 等远程脚本直接执行"
+  ],
+  "mcpPolicy": {
+    "baseScore": 55,
+    "rule": "非「完全访问」时，即使决策为 auto 也会强制抬成 ask。",
+    "effect": "外部 server 的工具永远需要一次显式确认，除非用户主动切到完全访问。"
+  },
+  "hardDeny": [
+    {
+      "code": "path_protected_git",
+      "title": ".git 内部",
+      "desc": "任意层级的 .git 目录都不接受写/删；改用 git_status、git_diff、git_commit。"
+    },
+    {
+      "code": "path_protected_credentials",
+      "title": "凭据目录",
+      "desc": ".ssh、.gnupg、.aws、.azure、.kube 任意一段命中即拒。"
+    },
+    {
+      "code": "path_protected_system",
+      "title": "系统目录",
+      "desc": "/etc、/usr、/bin、/sbin、/boot、/System，以及 Windows 目录与 System32。"
+    },
+    {
+      "code": "path_protected_root",
+      "title": "删除工作区根",
+      "desc": "删除目标指向工作区根或其祖先时直接拒绝。"
+    },
+    {
+      "code": "plan_mode_readonly",
+      "title": "计划阶段只读",
+      "desc": "plan 模式为由额外规则强制 deny 写类工具，不受审批策略影响。"
+    }
+  ],
+  "guards": [
+    "路径守卫在 tools.ts 执行前调用 assertWritePathAllowed，命中即抛错；审批通过也不会绕过。",
+    "工作区有未提交改动时，补丁类操作在批准前提示先 git_status 并提交或 stash。",
+    "技能激活后，白名单外的工具会被拒绝；skill_use 与只读探索始终放行。",
+    "子代理不得调用主会话专属工具，需要审批的操作交回主会话。"
+  ]
+}

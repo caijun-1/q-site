@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Q 资料库 · MCP、技能、政策与报错说明</title>
+    <meta
+      name="description"
+      content="Q 的公开资料库：MCP 连接器目录、技能规范、更新日志、审批政策与报错说明，内容依据 Q v0.8.0 源码整理。"
+    />
+    <link rel="icon" href="assets/logo.png" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar" id="sidebar">
+        <div class="brand-row">
+          <a class="brand" href="#/overview">
+            <span class="brand-mark"><img src="assets/logo.png" alt="Q logo" /></span>
+            <span class="brand-text"><b>Q</b><i>资料库</i></span>
+          </a>
+          <button class="icon-btn side-close" id="sideClose" aria-label="关闭菜单">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+          </button>
+        </div>
+
+        <div class="version-chip"><span class="dot"></span>v0.8.0<em>源码同步</em></div>
+
+        <nav class="nav" id="nav" aria-label="主导航">
+          <a class="nav-item" href="#/overview" data-route="overview">
+            <span class="nav-ico"><svg viewBox="0 0 16 16"><path d="M2.5 8.5l5.5-6 5.5 6v5h-4v-3h-3v3h-4z" /></svg></span>
+            <span>概览</span>
+          </a>
+          <a class="nav-item" href="#/mcp" data-route="mcp">
+            <span class="nav-ico"><svg viewBox="0 0 16 16"><path d="M5 2v4M11 2v4M3 6h10v3a5 5 0 0 1-10 0zM8 11v3" /></svg></span>
+            <span>MCP 连接器</span><span class="nav-count" data-count="mcp"></span>
+          </a>
+          <a class="nav-item" href="#/skills" data-route="skills">
+            <span class="nav-ico"><svg viewBox="0 0 16 16"><path d="M3 3h4v4H3zM9 3h4v4H9zM3 9h4v4H3zM9 9h4v4H9z" /></svg></span>
+            <span>技能</span><span class="nav-count" data-count="skills"></span>
+          </a>
+          <a class="nav-item" href="#/changelog" data-route="changelog">
+            <span class="nav-ico"><svg viewBox="0 0 16 16"><path d="M3 3h10M3 8h10M3 13h6" /></svg></span>
+            <span>更新日志</span><span class="nav-count" data-count="changelog"></span>
+          </a>
+          <a class="nav-item" href="#/policy" data-route="policy">
+            <span class="nav-ico"><svg viewBox="0 0 16 16"><path d="M8 2l5 2v4c0 3-2 5-5 6-3-1-5-3-5-6V4z" /></svg></span>
+            <span>审批政策</span>
+          </a>
+          <a class="nav-item" href="#/errors" data-route="errors">
+            <span class="nav-ico"><svg viewBox="0 0 16 16"><path d="M8 2l6 11H2zM8 6v3.5M8 11.4v.6" /></svg></span>
+            <span>报错说明</span><span class="nav-count" data-count="errors"></span>
+          </a>
+        </nav>
+
+        <div class="side-foot">
+          <button class="theme-toggle" id="themeToggle" aria-pressed="false">
+            <span class="theme-track"><span class="theme-thumb"></span></span>
+            <span class="theme-label">浅色</span>
+          </button>
+          <p class="foot-note">本地优先 · 无追踪<br />依据 Q v0.8.0 源码整理</p>
+        </div>
+      </aside>
+
+      <div class="scrim" id="scrim"></div>
+
+      <div class="main">
+        <header class="topbar">
+          <button class="icon-btn menu-btn" id="menuBtn" aria-label="打开菜单">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" /></svg>
+          </button>
+          <div class="crumb">
+            <span id="crumbKicker">DATABASE</span>
+            <span id="crumbTitle">概览</span>
+          </div>
+          <button class="search-trigger" id="searchTrigger">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5L14 14" /></svg>
+            <span>搜索 MCP、技能、报错…</span>
+            <kbd>Ctrl K</kbd>
+          </button>
+        </header>
+
+        <main class="view" id="view" tabindex="-1"></main>
+
+        <footer class="page-foot">
+          <span>Q 资料库 · 与源码同步</span>
+          <span>MCP · Skill · 更新日志 · 政策 · 报错说明</span>
+        </footer>
+      </div>
+    </div>
+
+    <div class="search-overlay" id="searchOverlay" hidden>
+      <div class="search-panel" role="dialog" aria-modal="true" aria-label="全局搜索">
+        <div class="search-head">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5L14 14" /></svg>
+          <input id="searchInput" type="search" placeholder="搜索 MCP、技能、更新日志、政策或报错码" autocomplete="off" spellcheck="false" />
+          <button class="esc-btn" id="searchClose">Esc</button>
+        </div>
+        <div class="search-results" id="searchResults"></div>
+        <div class="search-foot">
+          <span>↑ ↓ 选择 · ↵ 打开</span>
+          <span id="searchHint">输入关键词开始</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" hidden>已复制</div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
