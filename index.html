@@ -9,7 +9,16 @@
       content="Q 的公开资料库：MCP 连接器目录、技能规范、更新日志、审批政策与报错说明，内容依据 Q v0.8.0 源码整理。"
     />
     <link rel="icon" href="assets/logo.png" />
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="styles.css?v=20261130c" />
+    <style>
+      /* 宽屏兜底：即使样式表被缓存成旧版本，也不显示窄屏的关闭/菜单按钮 */
+      @media (min-width: 861px) {
+        .sidebar .side-close,
+        .topbar .menu-btn {
+          display: none !important;
+        }
+      }
+    </style>
   </head>
   <body>
     <div class="app">
@@ -106,6 +115,6 @@
 
     <div class="toast" id="toast" hidden>已复制</div>
 
-    <script src="app.js"></script>
+    <script src="app.js?v=20261130c"></script>
   </body>
 </html>
