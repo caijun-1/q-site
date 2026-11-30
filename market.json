@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "name": "Q 资料库",
+  "updatedAt": "2026-11-30T15:42:21.860Z",
+  "items": [
+    {
+      "id": "mcp-filesystem",
+      "name": "Filesystem",
+      "type": "mcp",
+      "version": "1.0.0",
+      "description": "官方文件系统 server：列目录、读文件、搜索与受控写入。安装后把 args 里的 . 改成你要开放的目录，再启用。",
+      "author": "Q 资料库",
+      "tags": [
+        "mcp",
+        "files",
+        "official"
+      ],
+      "source": {
+        "kind": "http",
+        "url": "https://caijun-1.github.io/q-site/market/items/mcp-filesystem.json"
+      }
+    },
+    {
+      "id": "mcp-memory",
+      "name": "Memory",
+      "type": "mcp",
+      "version": "1.0.0",
+      "description": "官方知识图谱 memory server：把实体、关系和观察存到本地文件，适合跨会话记住项目约定。",
+      "author": "Q 资料库",
+      "tags": [
+        "mcp",
+        "memory",
+        "official"
+      ],
+      "source": {
+        "kind": "http",
+        "url": "https://caijun-1.github.io/q-site/market/items/mcp-memory.json"
+      }
+    },
+    {
+      "id": "mcp-sequential-thinking",
+      "name": "Sequential Thinking",
+      "type": "mcp",
+      "version": "1.0.0",
+      "description": "官方分步思考 server：把复杂问题拆成可修改的思考步骤，适合规划、评审和多方案比较。",
+      "author": "Q 资料库",
+      "tags": [
+        "mcp",
+        "reasoning",
+        "official"
+      ],
+      "source": {
+        "kind": "http",
+        "url": "https://caijun-1.github.io/q-site/market/items/mcp-sequential-thinking.json"
+      }
+    },
+    {
+      "id": "skill-issue-triage",
+      "name": "报错分诊",
+      "type": "skill",
+      "version": "1.0.0",
+      "description": "把一句报错或一段日志整理成可复现的问题单：现象、环境、最小复现、期望与实际、影响范围、初步定位和下一步。适用于用户只贴日志、描述含糊，或需要转给同事继续排查时。",
+      "author": "Q 资料库",
+      "tags": [
+        "debug",
+        "triage",
+        "support"
+      ],
+      "source": {
+        "kind": "http",
+        "url": "https://caijun-1.github.io/q-site/market/items/skill-issue-triage.json"
+      }
+    },
+    {
+      "id": "skill-mcp-setup",
+      "name": "MCP 接入助手",
+      "type": "skill",
+      "version": "1.0.0",
+      "description": "根据要接入的能力挑选 stdio MCP server，生成可直接写入 mcp.json 的配置，并检查命令、参数、环境变量和风险。适用于新增 MCP、迁移旧配置、排查 server 启动失败。",
+      "author": "Q 资料库",
+      "tags": [
+        "mcp",
+        "config",
+        "setup"
+      ],
+      "source": {
+        "kind": "http",
+        "url": "https://caijun-1.github.io/q-site/market/items/skill-mcp-setup.json"
+      }
+    },
+    {
+      "id": "skill-release-notes",
+      "name": "更新日志整理",
+      "type": "skill",
+      "version": "1.0.0",
+      "description": "把 git 提交或改动清单整理成面向用户的更新日志，按新增、修复、体验、内部四类归档，并压掉提交噪音。适用于发版前写 CHANGELOG、整理本周变更、给更新弹窗写文案。",
+      "author": "Q 资料库",
+      "tags": [
+        "release",
+        "changelog",
+        "git"
+      ],
+      "source": {
+        "kind": "http",
+        "url": "https://caijun-1.github.io/q-site/market/items/skill-release-notes.json"
+      }
+    }
+  ]
+}

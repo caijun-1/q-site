@@ -1,0 +1,13 @@
+{
+  "id": "mcp-memory",
+  "name": "Memory",
+  "type": "mcp",
+  "version": "1.0.0",
+  "description": "官方知识图谱 memory server：把实体、关系和观察存到本地文件，适合跨会话记住项目约定。",
+  "tags": ["mcp", "memory", "official"],
+  "server": {
+    "name": "memory",
+    "command": "npx",
+    "args": ["-y", "@modelcontextprotocol/server-memory"]
+  }
+}

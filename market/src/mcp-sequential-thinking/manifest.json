@@ -1,0 +1,13 @@
+{
+  "id": "mcp-sequential-thinking",
+  "name": "Sequential Thinking",
+  "type": "mcp",
+  "version": "1.0.0",
+  "description": "官方分步思考 server：把复杂问题拆成可修改的思考步骤，适合规划、评审和多方案比较。",
+  "tags": ["mcp", "reasoning", "official"],
+  "server": {
+    "name": "sequential-thinking",
+    "command": "npx",
+    "args": ["-y", "@modelcontextprotocol/server-sequential-thinking"]
+  }
+}

@@ -6,10 +6,10 @@
     <title>Q 资料库 · MCP、技能、政策与报错说明</title>
     <meta
       name="description"
-      content="Q 的公开资料库：MCP 连接器目录、技能规范、更新日志、审批政策与报错说明，内容依据 Q v0.8.0 源码整理。"
+      content="Q 的公开资料库：MCP 与技能的市场、远程安装、规范、更新日志、审批政策与报错说明，内容依据 Q v0.8.0 源码整理。"
     />
     <link rel="icon" href="assets/logo.png" />
-    <link rel="stylesheet" href="styles.css?v=20261130c" />
+    <link rel="stylesheet" href="styles.css?v=20261130e" />
     <style>
       /* 宽屏兜底：即使样式表被缓存成旧版本，也不显示窄屏的关闭/菜单按钮 */
       @media (min-width: 861px) {
@@ -36,18 +36,25 @@
         <div class="version-chip"><span class="dot"></span>v0.8.0<em>源码同步</em></div>
 
         <nav class="nav" id="nav" aria-label="主导航">
+          <div class="nav-group-label">浏览</div>
           <a class="nav-item" href="#/overview" data-route="overview">
             <span class="nav-ico"><svg viewBox="0 0 16 16"><path d="M2.5 8.5l5.5-6 5.5 6v5h-4v-3h-3v3h-4z" /></svg></span>
             <span>概览</span>
           </a>
           <a class="nav-item" href="#/mcp" data-route="mcp">
             <span class="nav-ico"><svg viewBox="0 0 16 16"><path d="M5 2v4M11 2v4M3 6h10v3a5 5 0 0 1-10 0zM8 11v3" /></svg></span>
-            <span>MCP 连接器</span><span class="nav-count" data-count="mcp"></span>
+            <span>MCP</span><span class="nav-count" data-count="mcp"></span>
           </a>
           <a class="nav-item" href="#/skills" data-route="skills">
             <span class="nav-ico"><svg viewBox="0 0 16 16"><path d="M3 3h4v4H3zM9 3h4v4H9zM3 9h4v4H3zM9 9h4v4H9z" /></svg></span>
             <span>技能</span><span class="nav-count" data-count="skills"></span>
           </a>
+          <div class="nav-group-label">接入</div>
+          <a class="nav-item" href="#/connect" data-route="connect">
+            <span class="nav-ico"><svg viewBox="0 0 16 16"><path d="M8 2v7M5 6l3 3 3-3M3 13h10" /></svg></span>
+            <span>接入 Q</span>
+          </a>
+          <div class="nav-group-label">参考</div>
           <a class="nav-item" href="#/changelog" data-route="changelog">
             <span class="nav-ico"><svg viewBox="0 0 16 16"><path d="M3 3h10M3 8h10M3 13h6" /></svg></span>
             <span>更新日志</span><span class="nav-count" data-count="changelog"></span>
@@ -115,6 +122,6 @@
 
     <div class="toast" id="toast" hidden>已复制</div>
 
-    <script src="app.js?v=20261130c"></script>
+    <script src="app.js?v=20261130e"></script>
   </body>
 </html>

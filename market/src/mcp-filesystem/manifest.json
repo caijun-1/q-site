@@ -1,0 +1,13 @@
+{
+  "id": "mcp-filesystem",
+  "name": "Filesystem",
+  "type": "mcp",
+  "version": "1.0.0",
+  "description": "官方文件系统 server：列目录、读文件、搜索与受控写入。安装后把 args 里的 . 改成你要开放的目录，再启用。",
+  "tags": ["mcp", "files", "official"],
+  "server": {
+    "name": "filesystem",
+    "command": "npx",
+    "args": ["-y", "@modelcontextprotocol/server-filesystem", "."]
+  }
+}

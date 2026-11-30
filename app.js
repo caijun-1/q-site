@@ -5,6 +5,7 @@ const ROUTES = {
   overview: { kicker: "OVERVIEW", title: "概览" },
   mcp: { kicker: "CONNECTORS", title: "MCP 连接器" },
   skills: { kicker: "SKILLS", title: "技能" },
+  connect: { kicker: "LIBRARY", title: "接入 Q" },
   changelog: { kicker: "CHANGELOG", title: "更新日志" },
   policy: { kicker: "POLICY", title: "审批政策" },
   errors: { kicker: "ERRORS", title: "报错说明" },
@@ -16,6 +17,7 @@ const state = {
   changelog: null,
   policy: null,
   errors: null,
+  library: null,
   route: "overview",
   errorGroup: "all",
   errorQuery: "",
@@ -30,6 +32,8 @@ const MARKET = {
 };
 
 const $ = (sel) => document.querySelector(sel);
+
+const LIBRARY_INDEX_URL = "https://caijun-1.github.io/q-site/market.json";
 
 const esc = (value) =>
   String(value ?? "")
@@ -106,8 +110,16 @@ function renderOverview() {
   const skillCount = state.skills?.builtins.length ?? 0;
   const releaseCount = state.changelog?.releases.length ?? 0;
   const errCount = totalErrors();
+  const libraryCount = state.library?.items?.length ?? 0;
 
   const links = [
+    {
+      route: "connect",
+      kicker: "LIBRARY",
+      title: "把资料库接进 Q",
+      desc: "同步一次索引，在 Q 的扩展市场里直接安装技能与 MCP，安装后再手动启用。",
+      count: `${libraryCount} 个可装条目`,
+    },
     {
       route: "mcp",
       kicker: "MCP",
@@ -151,13 +163,13 @@ function renderOverview() {
         <div class="kicker">Q DATABASE · v${esc(state.changelog?.current ?? "0.8.0")}</div>
         <h1 class="hero-title">一套写给 Q 的<em>公开资料库</em></h1>
         <p class="lead">
-          MCP 连接器、技能规范、审批政策与报错说明，全部按照 Q v0.8.0 的源码整理。
-          这里不写营销话术，只写代码里真实存在的字段、阈值与错误码。
+          逛在线市场、查 MCP 与技能规范，或把整个资料库接进 Q 的扩展市场。
+          字段、阈值与错误码都按 Q v0.8.0 源码整理，不写营销话术。
         </p>
         <div class="hero-actions">
-          <a class="btn primary" href="#/mcp">浏览 MCP 目录</a>
+          <a class="btn primary" href="#/mcp">打开市场</a>
+          <a class="btn" href="#/connect">接入 Q</a>
           <a class="btn" href="#/errors">查报错</a>
-          <a class="btn" href="#/changelog">看更新日志</a>
         </div>
       </div>
       <div class="hero-card">
@@ -180,7 +192,7 @@ function renderOverview() {
     </div>
 
     <section class="section">
-      ${sectionHead("01", "从这里进入", "五个板块共享同一份数据，顶栏搜索可以一次查到全部。")}
+      ${sectionHead("01", "从这里进入", "市场、规范、接入与参考共用同一份数据，顶栏搜索可以一次查到全部。")}
       <div class="grid-3">
         ${links
           .map(
@@ -292,6 +304,23 @@ function renderMcp() {
       esc(data.summary),
     )}
 
+    <div class="page-toc">
+      <button type="button" data-scroll="mcp-market">在线市场</button>
+      <button type="button" data-scroll="mcp-config">配置</button>
+      <button type="button" data-scroll="mcp-lifecycle">生命周期</button>
+      <button type="button" data-scroll="mcp-rpc">RPC</button>
+      <button type="button" data-scroll="mcp-catalog">参考目录</button>
+      <a class="toc-primary" href="#/connect">在 Q 中安装 →</a>
+    </div>
+
+    <div class="callout">
+      <div>
+        <b>想少配一步？</b>
+        <p>资料库里的精选 MCP 可以在 Q 里同步后一键安装，安装完默认停用，确认无误再启用。</p>
+      </div>
+      <a class="btn primary" href="#/connect">接入 Q</a>
+    </div>
+
     <div class="config-meta">
       <span class="chip"><span class="inline-code">${esc(data.configPath)}</span></span>
       <span class="chip">protocol ${esc(data.protocolVersion)}</span>
@@ -299,36 +328,8 @@ function renderMcp() {
       <span class="chip">tool ${esc(data.toolPrefix)}</span>
     </div>
 
-    <section class="section">
-      ${sectionHead("01", "配置文件", "一个 servers 映射，键是 server 名，值是启动参数。")}
-      ${codeCard("mcp.json", JSON.stringify(data.configExample, null, 2))}
-      <p class="note muted">${esc(data.configNote)}</p>
-      <div class="table-wrap" style="margin-top:16px">
-        <table>
-          <thead><tr><th>字段</th><th>类型</th><th>状态</th><th>说明</th></tr></thead>
-          <tbody>${fields}</tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="section">
-      ${sectionHead("02", "连接生命周期", "单个 server 失败不会拖垮整份配置。")}
-      <div class="steps">${steps}</div>
-      <p class="note">${data.notes.map(esc).join("<br />")}</p>
-    </section>
-
-    <section class="section">
-      ${sectionHead("03", "RPC 方法", "桌面端通过内核的 JSON-RPC 管理连接。")}
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>方法</th><th>参数</th><th>返回</th><th>说明</th></tr></thead>
-          <tbody>${rpc}</tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="section">
-      ${sectionHead("04", "在线市场", "实时读取官方 MCP Registry，优先展示可直接以 stdio 运行的条目。")}
+    <section class="section" id="mcp-market">
+      ${sectionHead("01", "在线市场", "实时读取官方 MCP Registry，优先展示可直接以 stdio 运行的条目。")}
       <div class="market-bar">
         <label class="market-search">
           <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5L14 14" /></svg>
@@ -339,12 +340,40 @@ function renderMcp() {
       </div>
       <div class="market-grid" id="mcpMarket"><div class="market-loading">正在读取官方 Registry…</div></div>
       <p class="note muted">
-        <b>只收 stdio。</b>Q 通过本机子进程连接 server，因此带 npm / PyPI 包的条目可以直接复制命令写成
-        <span class="inline-code">mcp.json</span>；仅提供 remote / streamable-http 的条目暂时不能直接接入。
+        这里用于发现社区 server；Q 只通过本机 stdio 子进程连接，带 npm / PyPI 包的条目可以把命令复制进
+        <span class="inline-code">mcp.json</span>。资料库精选条目则可以直接同步到 Q 里安装。
       </p>
     </section>
 
-    <section class="section">
+    <section class="section" id="mcp-config">
+      ${sectionHead("02", "配置文件", "一个 servers 映射，键是 server 名，值是启动参数。")}
+      ${codeCard("mcp.json", JSON.stringify(data.configExample, null, 2))}
+      <p class="note muted">${esc(data.configNote)}</p>
+      <div class="table-wrap" style="margin-top:16px">
+        <table>
+          <thead><tr><th>字段</th><th>类型</th><th>状态</th><th>说明</th></tr></thead>
+          <tbody>${fields}</tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="mcp-lifecycle">
+      ${sectionHead("03", "连接生命周期", "单个 server 失败不会拖垮整份配置。")}
+      <div class="steps">${steps}</div>
+      <p class="note">${data.notes.map(esc).join("<br />")}</p>
+    </section>
+
+    <section class="section" id="mcp-rpc">
+      ${sectionHead("04", "RPC 方法", "桌面端通过内核的 JSON-RPC 管理连接。")}
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>方法</th><th>参数</th><th>返回</th><th>说明</th></tr></thead>
+          <tbody>${rpc}</tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="mcp-catalog">
       ${sectionHead("05", "参考 server 目录", "选择后把 command 写进 mcp.json；需要密钥的值用 ${ENV:NAME} 引用。")}
       <div class="grid-auto">${catalog}</div>
       <p class="note">
@@ -411,8 +440,48 @@ function renderSkills() {
   return `
     ${pageHead("SKILL · SKILL.MD", "技能", esc(data.summary))}
 
-    <section class="section">
-      ${sectionHead("01", "三个来源", "同 id 时按优先级覆盖，工作区永远赢。")}
+    <div class="page-toc">
+      <button type="button" data-scroll="skill-market">在线市场</button>
+      <button type="button" data-scroll="skill-builtins">内置技能</button>
+      <button type="button" data-scroll="skill-sources">来源</button>
+      <button type="button" data-scroll="skill-format">SKILL.md</button>
+      <button type="button" data-scroll="skill-limits">白名单</button>
+      <button type="button" data-scroll="skill-scan">扫描</button>
+      <a class="toc-primary" href="#/connect">在 Q 中安装 →</a>
+    </div>
+
+    <div class="callout">
+      <div>
+        <b>ClawHub 用来逛，资料库用来装。</b>
+        <p>ClawHub 是第三方目录；资料库精选技能可以在 Q 里同步后一键安装，安装完在扩展页启用。</p>
+      </div>
+      <a class="btn primary" href="#/connect">接入 Q</a>
+    </div>
+
+    <section class="section" id="skill-market">
+      ${sectionHead("01", "在线市场", "实时读取 ClawHub 技能市场；查询为空时按下载量展示热门技能。")}
+      <div class="market-bar">
+        <label class="market-search">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5L14 14" /></svg>
+          <input id="skillMarketSearch" type="search" placeholder="搜索技能：pdf、design、excel…" autocomplete="off" />
+        </label>
+        <button class="market-btn" id="skillMarketBtn" type="button">搜索</button>
+        <a class="market-link" href="https://clawhub.ai/" target="_blank" rel="noreferrer">ClawHub ↗</a>
+      </div>
+      <div class="market-grid" id="skillMarket"><div class="market-loading">正在读取 ClawHub…</div></div>
+      <p class="note muted">
+        第三方技能同样使用 <span class="inline-code">SKILL.md</span>，需要你自己下载并阅读正文。
+        安装前确认它声明的工具与要访问的路径，别直接给 shell 全权限。
+      </p>
+    </section>
+
+    <section class="section" id="skill-builtins">
+      ${sectionHead("02", "内置技能", "随 Q 提供，工具白名单都包含 shell 与文件读写。")}
+      <div class="grid-auto">${builtins}</div>
+    </section>
+
+    <section class="section" id="skill-sources">
+      ${sectionHead("03", "三个来源", "同 id 时按优先级覆盖，工作区永远赢。")}
       <div class="table-wrap">
         <table>
           <thead><tr><th>来源</th><th>路径</th><th>优先级</th><th>说明</th></tr></thead>
@@ -421,8 +490,8 @@ function renderSkills() {
       </div>
     </section>
 
-    <section class="section">
-      ${sectionHead("02", "SKILL.md 结构", "front-matter 只支持扁平键值，不支持嵌套对象。")}
+    <section class="section" id="skill-format">
+      ${sectionHead("04", "SKILL.md 结构", "front-matter 只支持扁平键值，不支持嵌套对象。")}
       ${codeCard("SKILL.md", data.frontMatterExample)}
       <div class="table-wrap" style="margin-top:16px">
         <table>
@@ -432,8 +501,8 @@ function renderSkills() {
       </div>
     </section>
 
-    <section class="section">
-      ${sectionHead("03", "白名单与上限", "缺省只给只读工具，激活后再按声明收窄。")}
+    <section class="section" id="skill-limits">
+      ${sectionHead("05", "白名单与上限", "缺省只给只读工具，激活后再按声明收窄。")}
       <div class="grid-2">
         <div class="card">
           <div class="lc-kicker" style="font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;color:var(--text-3)">DEFAULT TOOLS</div>
@@ -453,32 +522,109 @@ function renderSkills() {
       <p class="note">${esc(data.defaults.note)}</p>
     </section>
 
-    <section class="section">
-      ${sectionHead("04", "扫描流程", "单条坏文件只标 error，不会让整批技能消失。")}
+    <section class="section" id="skill-scan">
+      ${sectionHead("06", "扫描流程", "单条坏文件只标 error，不会让整批技能消失。")}
       <div class="steps">${steps}</div>
-    </section>
+    </section>`;
+}
 
-    <section class="section">
-      ${sectionHead("05", "在线市场", "实时读取 ClawHub 技能市场；查询为空时按下载量展示热门技能。")}
-      <div class="market-bar">
-        <label class="market-search">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5L14 14" /></svg>
-          <input id="skillMarketSearch" type="search" placeholder="搜索技能：pdf、design、excel…" autocomplete="off" />
-        </label>
-        <button class="market-btn" id="skillMarketBtn" type="button">搜索</button>
-        <a class="market-link" href="https://clawhub.ai/" target="_blank" rel="noreferrer">ClawHub ↗</a>
+/* ---------------- 接入 Q ---------------- */
+
+function renderConnect() {
+  const items = state.library?.items ?? [];
+  const typeLabel = { skill: "技能", mcp: "MCP", plugin: "插件" };
+  const rows = items.map((item) => [
+    `<code>${esc(item.id)}</code>`,
+    `<span class="chip">${esc(typeLabel[item.type] || item.type)}</span>`,
+    `v${esc(item.version)}`,
+    esc(item.description),
+  ]);
+  const count = items.length;
+
+  return `
+    ${pageHead(
+      "LIBRARY · INSTALL TO Q",
+      "接入 Q",
+      "把资料库当作 Q 的远程索引：同步一次，以后在扩展市场里安装技能与 MCP，不用再手动复制配置。",
+    )}
+
+    <div class="callout">
+      <div>
+        <b>资料库地址</b>
+        <p class="inline-code">${esc(LIBRARY_INDEX_URL)}</p>
       </div>
-      <div class="market-grid" id="skillMarket"><div class="market-loading">正在读取 ClawHub…</div></div>
-      <p class="note muted">
-        ClawHub 技能同样使用 <span class="inline-code">SKILL.md</span>。下载后放到
-        <span class="inline-code">&lt;dataDir&gt;/skills/&lt;id&gt;/</span>，或用 Q 的设置安装。
-        市场内容由第三方发布，安装前先读一遍正文。
-      </p>
+      <button class="btn primary" type="button" data-copy-text="${esc(LIBRARY_INDEX_URL)}">复制地址</button>
+    </div>
+
+    <section class="section">
+      ${sectionHead(
+        "01",
+        "三步接入",
+        count ? `当前索引包含 ${count} 个可安装条目；安装不等于启用。` : "索引文件未加载时仍可复制地址，在 Q 里同步。",
+      )}
+      <div class="steps">
+        <div class="step">
+          <span class="step-num">01</span>
+          <div><b>复制资料库地址</b><p>用上面的按钮复制 <span class="inline-code">market.json</span> 的 HTTPS 地址。</p></div>
+        </div>
+        <div class="step">
+          <span class="step-num">02</span>
+          <div><b>在 Q 里同步</b><p>打开 设置 → 扩展 → 市场，在「远程资料库」粘贴地址，点「同步资料库」。</p></div>
+        </div>
+        <div class="step">
+          <span class="step-num">03</span>
+          <div><b>安装并启用</b><p>在「扩展市场」点安装；MCP 会写入 mcp.json 并默认停用，技能落到市场目录。启用后 MCP 建议开新会话。</p></div>
+        </div>
+      </div>
+      ${codeCard("远程资料库地址", LIBRARY_INDEX_URL)}
     </section>
 
     <section class="section">
-      ${sectionHead("06", "内置技能", "随 Q 提供，工具白名单都包含 shell 与文件读写。")}
-      <div class="grid-auto">${builtins}</div>
+      ${sectionHead("02", "资料库里有什么", "同步后这些条目会出现在 Q 的扩展市场列表里。")}
+      ${
+        items.length
+          ? table(["条目", "类型", "版本", "说明"], rows)
+          : `<p class="note muted">没有读到 <span class="inline-code">market.json</span>，刷新页面或直接到
+              <a href="market.json" target="_blank" rel="noreferrer">索引文件</a> 查看。</p>`
+      }
+    </section>
+
+    <section class="section">
+      ${sectionHead("03", "边界与安全", "哪些能装、装完是什么状态、哪些不要装。")}
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="margin:0 0 8px;font-size:14px">远程只装技能与 MCP</h3>
+          <p style="margin:0;color:var(--text-2);font-size:12.5px;line-height:1.8">
+            插件包含可执行代码，Q 不允许从远程资料库直接安装；插件仍走「本地安装」。
+            远程条目只接受 HTTPS，本机调试可用 localhost。
+          </p>
+        </div>
+        <div class="card">
+          <h3 style="margin:0 0 8px;font-size:14px">安装 ≠ 启用</h3>
+          <p style="margin:0;color:var(--text-2);font-size:12.5px;line-height:1.8">
+            技能与 MCP 安装后默认停用。技能在扩展页启用后进入模型上下文；
+            MCP 启用会按配置启动本机子进程并重连，建议开新会话再使用。
+          </p>
+        </div>
+        <div class="card">
+          <h3 style="margin:0 0 8px;font-size:14px">同步只换索引</h3>
+          <p style="margin:0;color:var(--text-2);font-size:12.5px;line-height:1.8">
+            同步会替换本地索引，但不会改动已安装条目；离线或地址失效时只标记 stale，
+            已装内容照常可用。
+          </p>
+        </div>
+        <div class="card">
+          <h3 style="margin:0 0 8px;font-size:14px">装前读正文</h3>
+          <p style="margin:0;color:var(--text-2);font-size:12.5px;line-height:1.8">
+            资料库条目也会被模型读取。第三方技能先看它声明的工具、要访问的路径和网络请求，
+            不要直接给含糊的 shell 全权限。
+          </p>
+        </div>
+      </div>
+      <p class="note muted">
+        索引结构：<span class="inline-code">schemaVersion: 1</span>、<span class="inline-code">items[]</span>；
+        每个条目的 <span class="inline-code">source.kind = "http"</span> 指向一个 JSON 条目包。
+      </p>
     </section>`;
 }
 
@@ -1018,6 +1164,25 @@ function buildSearchIndex() {
     });
   }
 
+  items.push({
+    type: "接入",
+    route: "connect",
+    anchor: "",
+    title: "接入 Q",
+    sub: "远程资料库 · market.json",
+    text: "接入 Q 资料库 远程索引 同步 安装 技能 MCP market.json 扩展市场 HTTPS",
+  });
+  for (const item of state.library?.items ?? []) {
+    items.push({
+      type: item.type === "mcp" ? "MCP" : "技能",
+      route: "connect",
+      anchor: "",
+      title: item.name || item.id,
+      sub: `资料库 · ${item.id}`,
+      text: `${item.id} ${item.name || ""} ${item.description || ""} ${(item.tags || []).join(" ")} 资料库 安装`,
+    });
+  }
+
   state.search.items = items;
 }
 
@@ -1144,6 +1309,7 @@ function renderRoute() {
   if (route === "overview") view.innerHTML = renderOverview();
   else if (route === "mcp") view.innerHTML = renderMcp();
   else if (route === "skills") view.innerHTML = renderSkills();
+  else if (route === "connect") view.innerHTML = renderConnect();
   else if (route === "changelog") view.innerHTML = renderChangelog();
   else if (route === "policy") view.innerHTML = renderPolicy();
   else if (route === "errors") view.innerHTML = renderErrors();
@@ -1306,6 +1472,12 @@ function bindEvents() {
       return;
     }
 
+    const scrollBtn = event.target.closest("[data-scroll]");
+    if (scrollBtn) {
+      document.getElementById(scrollBtn.dataset.scroll)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+
     const marketBtn = event.target.closest("#mcpMarketBtn, #skillMarketBtn");
     if (marketBtn) {
       if (marketBtn.id === "mcpMarketBtn") loadMcpMarket($("#mcpMarketSearch")?.value ?? "");
@@ -1361,6 +1533,9 @@ function bindEvents() {
 
 async function loadData() {
   const names = ["mcp", "skills", "changelog", "policy", "errors"];
+  const libraryPromise = fetch("market.json", { cache: "no-cache" })
+    .then((response) => (response.ok ? response.json() : null))
+    .catch(() => null);
   const responses = await Promise.all(
     names.map(async (name) => {
       const response = await fetch(`data/${name}.json`, { cache: "no-cache" });
@@ -1369,6 +1544,7 @@ async function loadData() {
     }),
   );
   for (const [name, data] of responses) state[name] = data;
+  state.library = await libraryPromise;
 }
 
 function renderLoadError(error) {

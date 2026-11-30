@@ -238,6 +238,19 @@ kbd {
   margin-top: 22px;
 }
 
+.nav-group-label {
+  margin: 14px 11px 3px;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  color: var(--text-3);
+  text-transform: uppercase;
+}
+
+.nav-group-label:first-child {
+  margin-top: 2px;
+}
+
 .nav-item {
   display: flex;
   align-items: center;
@@ -2077,5 +2090,78 @@ tr:hover td {
     scroll-behavior: auto !important;
     animation-duration: 0.001ms !important;
     transition-duration: 0.001ms !important;
+  }
+}
+
+/* ---------------- 页面内导航 / 接入提示 ---------------- */
+
+.section[id] {
+  scroll-margin-top: 78px;
+}
+
+.page-toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 22px;
+}
+
+.page-toc button,
+.page-toc a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--text-3);
+  font-size: 11.5px;
+}
+
+.page-toc button:hover,
+.page-toc a:hover {
+  border-color: var(--brand-line);
+  color: var(--brand);
+}
+
+.page-toc .toc-primary {
+  border-color: var(--brand-line);
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.callout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 15px 18px;
+  margin: 0 0 26px;
+  border: 1px solid var(--brand-line);
+  border-radius: var(--radius);
+  background: var(--brand-soft);
+}
+
+.callout b {
+  font-size: 13px;
+}
+
+.callout p {
+  margin: 4px 0 0;
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.callout .btn {
+  flex-shrink: 0;
+}
+
+@media (max-width: 720px) {
+  .callout {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }
