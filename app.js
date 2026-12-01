@@ -984,7 +984,8 @@ async function loadMcpMarket(query = "") {
   } catch (error) {
     if (seq !== MARKET.mcp.seq) return;
     box.innerHTML = `<div class="market-error">在线市场暂时不可用（${esc(error.message)}）。可以直接访问
-      <a href="https://registry.modelcontextprotocol.io/" target="_blank" rel="noreferrer">官方 Registry</a>。</div>`;
+      <a href="https://registry.modelcontextprotocol.io/" target="_blank" rel="noreferrer">官方 Registry</a>
+      <button class="market-btn" type="button" data-retry="mcp" style="margin-left:8px">重试</button></div>`;
   }
 }
 
@@ -1064,7 +1065,8 @@ async function loadSkillMarket(query = "") {
   } catch (error) {
     if (seq !== MARKET.skills.seq) return;
     box.innerHTML = `<div class="market-error">在线市场暂时不可用（${esc(error.message)}）。可以直接访问
-      <a href="https://clawhub.ai/" target="_blank" rel="noreferrer">ClawHub</a>。</div>`;
+      <a href="https://clawhub.ai/" target="_blank" rel="noreferrer">ClawHub</a>
+      <button class="market-btn" type="button" data-retry="skills" style="margin-left:8px">重试</button></div>`;
   }
 }
 
@@ -1475,6 +1477,14 @@ function bindEvents() {
     const scrollBtn = event.target.closest("[data-scroll]");
     if (scrollBtn) {
       document.getElementById(scrollBtn.dataset.scroll)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+
+    const retryBtn = event.target.closest("[data-retry]");
+    if (retryBtn) {
+      const kind = retryBtn.dataset.retry;
+      if (kind === "mcp") loadMcpMarket($("#mcpMarketSearch")?.value || "");
+      else loadSkillMarket($("#skillMarketSearch")?.value || "");
       return;
     }
 
